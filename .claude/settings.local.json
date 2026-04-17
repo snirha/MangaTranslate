@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ':*)",
+      "Bash(python -m py_compile app.py)",
+      "Bash(python -m py_compile translate_manga.py)"
+    ]
+  }
+}

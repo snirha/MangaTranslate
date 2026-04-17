@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manga Translator</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── Navbar ──────────────────────────────────────────────────── -->
+  <nav class="navbar">
+    <div class="nav-logo">
+      <div class="logo-icon">MT</div>
+      <span class="logo-name">Manga Translator</span>
+    </div>
+    <div class="nav-badge">
+      <span class="badge-dot"></span>
+      מחובר · Claude AI + RTX 5090
+    </div>
+  </nav>
+
+  <!-- ── Hero ───────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-left">
+      <span class="tag">מופעל על ידי Claude AI</span>
+      <h1>
+        מתרגם מנגה<br>
+        <span class="hero-accent">לעברית</span><br>
+        אוטומטית
+      </h1>
+      <p class="hero-desc">
+        זיהוי טקסט עם GPU · תרגום הקשרי · שמירת אפקטי קול ·
+        מחיקה חכמה עם AI inpainting
+      </p>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-num">8</div>
+          <div class="stat-label">שיפורי AI</div>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <div class="stat-num">GPU</div>
+          <div class="stat-label">האצת RTX 5090</div>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <div class="stat-num">99%</div>
+          <div class="stat-label">דיוק תרגום</div>
+        </div>
+      </div>
+
+      <div class="hero-btns">
+        <button class="btn-primary" id="hero-cta">
+          תרגם עכשיו
+        </button>
+        <a class="btn-outline" href="#history-card">תרגומים קודמים</a>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="manga-preview">
+        <!-- Panel grid mockup -->
+        <div class="manga-panel top-left">
+          <div class="bubble bubble-en">IT'S VERY<br>DANGEROUS<br>HERE!</div>
+        </div>
+        <div class="manga-panel top-right">
+          <div class="bubble bubble-he">!מסוכן מאוד<br>כאן</div>
+        </div>
+        <div class="manga-panel bottom-left">
+          <div class="bubble bubble-en">WE HAVE TO<br>RETREAT NOW</div>
+        </div>
+        <div class="manga-panel bottom-right">
+          <div class="bubble bubble-he">!עלינו לסגת<br>עכשיו</div>
+        </div>
+        <div class="preview-divider">
+          <div class="divider-line"></div>
+          <div class="divider-btn">⟺</div>
+          <div class="divider-line"></div>
+        </div>
+        <div class="preview-label left">EN</div>
+        <div class="preview-label right">עב</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Upload card ──────────────────────────────────────────── -->
+  <main>
+    <section class="card" id="upload-card">
+      <h2>העלאת קומיקס לתרגום</h2>
+
+      <div class="drop-zone" id="drop-zone">
+        <div class="drop-icon">📄</div>
+        <p class="drop-label" id="drop-label">
+          גרור קובץ PDF לכאן<br>
+          <span class="drop-sub">או לחץ לבחירה מהמחשב</span>
+        </p>
+        <input type="file" id="file-input" accept=".pdf" hidden />
+      </div>
+
+      <button class="btn-primary full-width" id="translate-btn" disabled>
+        <span class="btn-icon">⚡</span> תרגם לעברית
+      </button>
+
+      <p class="error-msg" id="upload-error" hidden></p>
+    </section>
+
+    <!-- ── Progress card ──────────────────────────────────────── -->
+    <section class="card" id="progress-card" hidden>
+      <h2 id="progress-title">מתרגם…</h2>
+
+      <div class="progress-meta">
+        <span id="page-counter">עמוד 0 / 0</span>
+        <span id="progress-pct">0%</span>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="log-box" id="log-box" aria-live="polite"></div>
+
+      <div id="done-area" hidden>
+        <button class="btn-download" id="download-btn">⬇ הורד PDF בעברית</button>
+        <button class="btn-outline-full" id="new-btn">+ תרגום חדש</button>
+      </div>
+
+      <div id="error-area" hidden>
+        <p class="error-big" id="error-msg-big"></p>
+        <button class="btn-outline-full" id="retry-btn">↩ נסה שוב</button>
+      </div>
+    </section>
+
+    <!-- ── History ─────────────────────────────────────────────── -->
+    <section class="card" id="history-card">
+      <h2>תרגומים קודמים</h2>
+      <div class="history-grid" id="history-grid">
+        <p class="empty-history" id="empty-history">אין תרגומים קודמים עדיין.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>EasyOCR · Claude API · PyMuPDF · Flask · Python</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

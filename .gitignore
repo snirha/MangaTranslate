@@ -1,0 +1,22 @@
+# PDFs
+*.pdf
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Env / secrets
+env
+.env
+*.env
+
+# Runtime dirs
+outputs/
+uploads/
+
+# Fonts (auto-downloaded)
+fonts/
+
+# History
+history.json
