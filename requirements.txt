@@ -7,3 +7,4 @@ anthropic>=0.25.0
 requests>=2.31.0
 opencv-python>=4.8.0
 python-dotenv>=1.0.0
+flask>=3.0.0

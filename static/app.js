@@ -12,6 +12,8 @@ const progressTitle = document.getElementById("progress-title");
 const pageCounter   = document.getElementById("page-counter");
 const progressPct   = document.getElementById("progress-pct");
 const progressFill  = document.getElementById("progress-fill");
+const progressEta   = document.getElementById("progress-eta");
+const pageTimeline  = document.getElementById("page-timeline");
 const logBox        = document.getElementById("log-box");
 const doneArea      = document.getElementById("done-area");
 const downloadBtn   = document.getElementById("download-btn");
@@ -21,10 +23,15 @@ const errorMsgBig   = document.getElementById("error-msg-big");
 const retryBtn      = document.getElementById("retry-btn");
 const historyGrid   = document.getElementById("history-grid");
 const emptyHistory  = document.getElementById("empty-history");
+const toastEl       = document.getElementById("toast");
 
 let selectedFile = null;
 let currentJobId = null;
 let eventSource  = null;
+
+// ETA tracking
+let etaStartTime = null;
+let etaPageTimes = [];
 
 // ── Drag & drop ─────────────────────────────────────────────────
 dropZone.addEventListener("click", () => fileInput.click());
@@ -54,7 +61,9 @@ function setFile(f) {
   }
   selectedFile = f;
   dropZone.classList.add("has-file");
-  dropLabel.innerHTML = `<span class="file-badge">📄 ${escHtml(f.name)}</span>`;
+
+  const sizeMB = (f.size / 1024 / 1024).toFixed(1);
+  dropLabel.innerHTML = `<span class="file-badge">📄 ${escHtml(f.name)} · ${sizeMB} MB</span>`;
   dropLabel.classList.add("chosen");
 
   hideUploadError();
@@ -118,7 +127,6 @@ function openEventSource(jobId) {
 
   eventSource.onerror = () => {
     eventSource.close();
-    // Small delay to let the server flush its final state.
     setTimeout(() => checkFinalStatus(jobId), 800);
   };
 }
@@ -132,7 +140,6 @@ async function checkFinalStatus(jobId) {
     } else if (data.status === "error") {
       onError(data.msg || "שגיאה לא ידועה");
     } else {
-      // Still running — reconnect SSE.
       openEventSource(jobId);
     }
   } catch {
@@ -146,21 +153,56 @@ function updateProgress(page, total, msg) {
   progressPct.textContent = pct + "%";
   pageCounter.textContent = `עמוד ${page} / ${total}`;
 
+  // ETA calculation
+  const now = Date.now();
+  if (etaStartTime && page > 0) {
+    etaPageTimes.push(now);
+    const elapsed = (now - etaStartTime) / 1000;
+    const avgPerPage = elapsed / page;
+    const remaining = Math.max(0, (total - page) * avgPerPage);
+    if (remaining > 0) {
+      progressEta.textContent = `כ-${Math.ceil(remaining)} שניות נותרו`;
+    } else {
+      progressEta.textContent = "";
+    }
+  }
+
+  // Add page chip to timeline
+  const isDone = msg.includes("הושלם") || msg.includes("ללא טקסט");
+  const isFail = msg.includes("נכשל");
+  addPageChip(page, isDone ? "done" : isFail ? "fail" : "");
+
   const line = document.createElement("p");
   line.textContent = msg;
   logBox.appendChild(line);
   logBox.scrollTop = logBox.scrollHeight;
 }
 
+function addPageChip(page, status) {
+  const existing = pageTimeline.querySelector(`[data-page="${page}"]`);
+  if (existing) {
+    existing.className = `page-chip ${status}`;
+    existing.textContent = status === "done" ? `✓ ${page}` : status === "fail" ? `✗ ${page}` : `⋯ ${page}`;
+    return;
+  }
+  const chip = document.createElement("span");
+  chip.className = `page-chip ${status}`;
+  chip.dataset.page = page;
+  chip.textContent = status === "done" ? `✓ ${page}` : status === "fail" ? `✗ ${page}` : `⋯ ${page}`;
+  pageTimeline.appendChild(chip);
+}
+
 function onDone(jobId) {
   progressFill.style.width = "100%";
   progressPct.textContent  = "100%";
-  progressTitle.textContent = "התרגום הושלם!";
+  progressTitle.textContent = "✅ התרגום הושלם!";
+  progressEta.textContent = "";
 
   appendLog("✅ הושלם! הקובץ מוכן להורדה.");
   downloadBtn.onclick = () => { window.location.href = `/download/${jobId}`; };
   doneArea.hidden = false;
 
+  showToast("התרגום הושלם בהצלחה!", "success");
   loadHistory();
 }
 
@@ -168,7 +210,9 @@ function onError(msg) {
   progressTitle.textContent = "שגיאה";
   errorMsgBig.textContent   = msg;
   errorArea.hidden = false;
+  progressEta.textContent = "";
   appendLog("❌ שגיאה: " + msg);
+  showToast("שגיאה בתרגום", "error");
 }
 
 function appendLog(msg) {
@@ -178,6 +222,17 @@ function appendLog(msg) {
   logBox.scrollTop = logBox.scrollHeight;
 }
 
+// ── Toast notifications ──────────────────────────────────────────
+let toastTimeout = null;
+function showToast(msg, type = "") {
+  toastEl.textContent = msg;
+  toastEl.className = `toast ${type} show`;
+  if (toastTimeout) clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    toastEl.classList.remove("show");
+  }, 3500);
+}
+
 // ── UI state helpers ─────────────────────────────────────────────
 function showProgressCard() {
   uploadCard.hidden   = true;
@@ -185,19 +240,22 @@ function showProgressCard() {
   doneArea.hidden     = true;
   errorArea.hidden    = true;
   logBox.innerHTML    = "";
+  pageTimeline.innerHTML = "";
   progressFill.style.width = "0%";
   progressPct.textContent  = "0%";
   pageCounter.textContent  = "עמוד 0 / 0";
   progressTitle.textContent = "מתרגם…";
+  progressEta.textContent = "";
+  etaStartTime = Date.now();
+  etaPageTimes = [];
 }
 
 function resetToUpload() {
   selectedFile = null;
   fileInput.value = "";
-  dropLabel.innerHTML = `גרור קובץ PDF לכאן<br><span class="drop-sub">או לחץ לבחירה</span>`;
+  dropLabel.innerHTML = `גרור קובץ PDF לכאן<br><span class="drop-sub">או לחץ לבחירה מהמחשב</span>`;
   dropLabel.classList.remove("chosen");
   dropZone.classList.remove("has-file");
-  titleInput.value  = "";
   translateBtn.disabled = true;
   uploadCard.hidden   = false;
   progressCard.hidden = true;
@@ -239,7 +297,6 @@ function renderHistory(items) {
 
   emptyHistory.hidden = true;
 
-  // Clear and re-render (excluding the empty placeholder).
   const existing = historyGrid.querySelectorAll(".history-item");
   existing.forEach(el => el.remove());
 
@@ -282,11 +339,11 @@ async function deleteHistoryItem(jobId, cardEl) {
   try {
     await fetch(`/history/${jobId}`, { method: "DELETE" });
     cardEl.remove();
-    // Show empty message if no items left.
     if (!historyGrid.querySelector(".history-item")) {
       historyGrid.appendChild(emptyHistory);
       emptyHistory.hidden = false;
     }
+    showToast("נמחק בהצלחה");
   } catch {
     // Silently ignore.
   }

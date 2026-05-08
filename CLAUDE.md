@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this project does
 
-Single-file tool (`translate_manga.py`) that automatically translates English manga PDFs to Hebrew. Pipeline per page:
+Automatically translates English manga PDFs to Hebrew. Offers two entry points:
+- **Web app** (`app.py`) — Flask server with drag-and-drop UI, SSE progress streaming, and job history
+- **CLI** (`translate_manga.py`) — direct script for batch/scripted use
+
+Pipeline per page:
 
 1. **EasyOCR** (GPU) detects English text → raw bboxes
 2. **`find_speech_bubbles`** (cv2 contours) finds white bubble regions
@@ -15,30 +19,41 @@ Single-file tool (`translate_manga.py`) that automatically translates English ma
 7. **`overlay_hebrew_text`** renders wrapped multi-line Hebrew (Heebo variable font, bidi-shaped) centred inside each bbox
 8. **PyMuPDF** assembles translated pages into the output PDF
 
-## Running the tool
+## Running
+
+### Web server (primary)
 
 ```bash
 # Install deps (one-time)
-pip install easyocr PyMuPDF Pillow arabic-reshaper python-bidi anthropic requests opencv-python
+pip install -r requirements.txt
+
 # GPU support for RTX 5090 (Blackwell, sm_120) — requires CUDA 12.8+
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 
+# Create API key file
+echo ANTHROPIC_API_KEY=sk-ant-... > env
+
+# Start server
+python app.py
+# Open http://localhost:5000
+```
+
+EasyOCR is pre-loaded in a background thread at startup (~10s warm-up). The server is `threaded=True`, so jobs run without blocking other requests.
+
+### CLI (direct)
+
+```bash
 # Quick test (first 3 pages)
 python translate_manga.py "input.pdf" test_out.pdf --pages 3 --title "Solo Leveling"
 
 # Full run
-python translate_manga.py "input.pdf" output_hebrew.pdf --title "Solo Leveling"
-
-# All CLI options
 python translate_manga.py input.pdf output.pdf \
   --api-key sk-ant-...   # or set ANTHROPIC_API_KEY env var
-  --title "Manga Name"   # improves translation context
+  --title "Manga Name"
   --dpi 200              # rasterization DPI (default: 200)
   --confidence 0.25      # EasyOCR min confidence (default: 0.25)
   --pages N              # process only first N pages
 ```
-
-The Heebo variable font is auto-downloaded from GitHub on first run into `./fonts/`.
 
 ## Key constants to tune
 
@@ -53,7 +68,17 @@ The Heebo variable font is auto-downloaded from GitHub on first run into `./font
 
 ## Architecture notes
 
-**Single-module design** — everything is in `translate_manga.py`. No packages, no config files.
+### Web app (`app.py`)
+
+- **Job registry** — `_jobs` dict (in-memory) keyed by UUID hex, protected by `_jobs_lock`. Persisted as `history.json` (top-level) after each completed job.
+- **Progress streaming** — `/status/<job_id>` is an SSE endpoint. The background thread pushes `{"page", "total", "msg", "status"}` events into a `queue.Queue`; the SSE generator drains it. `/job/<job_id>` is a plain JSON fallback for polling.
+- **File lifecycle** — uploaded PDFs saved to `uploads/`, outputs to `outputs/`. Input is deleted after the job finishes. Outputs persist until the user deletes the history entry.
+- **API key** — read from `env` or `.env` in the project root (no dot form is intentional for Windows). `app.py` validates the key format at startup and logs warnings.
+- **EasyOCR singleton** — `get_reader()` loads the model once; subsequent jobs reuse it. Pre-warmed in a daemon thread at startup.
+
+### `translate_manga.py`
+
+**Single-module design** — no packages, no config files.
 
 **Translation output format** — Claude must return strict JSON:
 ```json
@@ -68,3 +93,5 @@ The Heebo variable font is auto-downloaded from GitHub on first run into `./font
 **Inpainting order** — Translation must complete *before* inpainting so SFX detections can be excluded from the mask. Do not erase before translating.
 
 **GPU requirement** — `easyocr.Reader(["en"], gpu=True)`. On RTX 5090 (Blackwell, sm_120), requires `torch` built for CUDA 12.8+ from `https://download.pytorch.org/whl/cu128`.
+
+**Font auto-download** — `ensure_font()` downloads Heebo variable font from GitHub into `./fonts/` on first run; called at module import time in `app.py`.

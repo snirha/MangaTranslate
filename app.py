@@ -203,6 +203,11 @@ def _run_job(job_id: str, input_path: Path, output_path: Path, title: str, api_k
 # Routes
 # ---------------------------------------------------------------------------
 
+@app.route("/static/fonts/<path:filename>")
+def serve_font(filename):
+    """Serve font files from the project-level fonts/ directory."""
+    return send_file(str(BASE_DIR / "fonts" / filename))
+
 @app.route("/")
 def index():
     return render_template("index.html")

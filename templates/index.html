@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manga Translator</title>
+  <title>Manga Translator — תרגום מנגה לעברית</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
@@ -11,7 +11,7 @@
   <!-- ── Navbar ──────────────────────────────────────────────────── -->
   <nav class="navbar">
     <div class="nav-logo">
-      <div class="logo-icon">MT</div>
+      <div class="logo-icon">漫</div>
       <span class="logo-name">Manga Translator</span>
     </div>
     <div class="nav-badge">
@@ -30,14 +30,14 @@
         אוטומטית
       </h1>
       <p class="hero-desc">
-        זיהוי טקסט עם GPU · תרגום הקשרי · שמירת אפקטי קול ·
-        מחיקה חכמה עם AI inpainting
+        זיהוי טקסט עם GPU · תרגום הקשרי עם ראיית AI ·
+        שמירת אפקטי קול · מחיקה חכמה עם inpainting
       </p>
 
       <div class="stats-row">
         <div class="stat">
-          <div class="stat-num">8</div>
-          <div class="stat-label">שיפורי AI</div>
+          <div class="stat-num">4x</div>
+          <div class="stat-label">מהירות מקבילית</div>
         </div>
         <div class="stat-sep"></div>
         <div class="stat">
@@ -46,14 +46,14 @@
         </div>
         <div class="stat-sep"></div>
         <div class="stat">
-          <div class="stat-num">99%</div>
-          <div class="stat-label">דיוק תרגום</div>
+          <div class="stat-num">AI</div>
+          <div class="stat-label">ראיית תמונה</div>
         </div>
       </div>
 
       <div class="hero-btns">
         <button class="btn-primary" id="hero-cta">
-          תרגם עכשיו
+          <span class="btn-icon">⚡</span> תרגם עכשיו
         </button>
         <a class="btn-outline" href="#history-card">תרגומים קודמים</a>
       </div>
@@ -61,7 +61,6 @@
 
     <div class="hero-right">
       <div class="manga-preview">
-        <!-- Panel grid mockup -->
         <div class="manga-panel top-left">
           <div class="bubble bubble-en">IT'S VERY<br>DANGEROUS<br>HERE!</div>
         </div>
@@ -72,7 +71,7 @@
           <div class="bubble bubble-en">WE HAVE TO<br>RETREAT NOW</div>
         </div>
         <div class="manga-panel bottom-right">
-          <div class="bubble bubble-he">!עלינו לסגת<br>עכשיו</div>
+          <div class="bubble bubble-he">!אנחנו חייבים<br>לסגת עכשיו</div>
         </div>
         <div class="preview-divider">
           <div class="divider-line"></div>
@@ -119,6 +118,10 @@
         <div class="progress-fill" id="progress-fill"></div>
       </div>
 
+      <p class="progress-eta" id="progress-eta"></p>
+
+      <div class="page-timeline" id="page-timeline"></div>
+
       <div class="log-box" id="log-box" aria-live="polite"></div>
 
       <div id="done-area" hidden>
@@ -142,8 +145,11 @@
   </main>
 
   <footer>
-    <p>EasyOCR · Claude API · PyMuPDF · Flask · Python</p>
+    <p>EasyOCR · Claude AI Vision · PyMuPDF · Flask · Python · Parallel Processing</p>
   </footer>
+
+  <!-- Toast notification container -->
+  <div class="toast" id="toast"></div>
 
   <script src="/static/app.js"></script>
 </body>
